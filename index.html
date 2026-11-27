@@ -61,13 +61,55 @@ button {
     background: #ffd43b;
     color: #543500;
     margin-top: 20px;
+} 
+
+#controls {
+    position: fixed;
+    bottom: 25px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 10;
+    pointer-events: none;
 }
+
+.control-group {
+    display: flex;
+    gap: 12px;
+}
+
+.control-btn {
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: rgba(30, 60, 40, 0.75);
+    color: white;
+    font-size: 30px;
+    border: 3px solid white;
+    margin: 0;
+    padding: 0;
+    touch-action: none;
+    pointer-events: auto;
+    user-select: none;
+}
+
 </style>
 </head>
 
 <body>
 
 <canvas id="game"></canvas>
+
+<div id="controls">
+    <div class="control-group">
+        <button class="control-btn" id="left">◀</button>
+        <button class="control-btn" id="right">▶</button>
+    </div>
+
+    <button class="control-btn" id="jump">⬆</button>
+</div>
 
 <div id="menu">
     <h1>🐒 Monkey Jump</h1>
@@ -155,14 +197,64 @@ function jump() {
     }
 }
 
-document.addEventListener("touchstart", jump);
-document.addEventListener("mousedown", jump);
+
+let direction = 0;
+
+function setupButton(id, value) {
+    const button = document.getElementById(id);
+
+    button.addEventListener("pointerdown", function(e) {
+        e.preventDefault();
+
+        if (id === "jump") {
+            jump();
+        } else {
+            direction = value;
+        }
+
+        button.setPointerCapture(e.pointerId);
+    });
+
+    function release() {
+        if (id !== "jump") {
+            direction = 0;
+        }
+    }
+
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+}
+
+setupButton("left", -1);
+setupButton("right", 1);
+setupButton("jump", 0);
 
 document.addEventListener("keydown", function(e) {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") {
+        direction = -1;
+    }
+
+    if (e.code === "ArrowRight" || e.code === "KeyD") {
+        direction = 1;
+    }
+
     if (e.code === "Space" || e.code === "ArrowUp") {
         jump();
     }
 });
+
+document.addEventListener("keyup", function(e) {
+    if (
+        e.code === "ArrowLeft" ||
+        e.code === "ArrowRight" ||
+        e.code === "KeyA" ||
+        e.code === "KeyD"
+    ) {
+        direction = 0;
+    }
+});
+
 
 function loop() {
     if (!playing) return;
@@ -174,11 +266,14 @@ function loop() {
 }
 
 function update() {
-    monkey.vy += 0.45;
-    monkey.y += monkey.vy;
-    monkey.x += monkey.vx;
+   
+monkey.vy += 0.45;
 
-    monkey.vx *= 0.92;
+monkey.vx = direction * 5;
+
+monkey.y += monkey.vy;
+monkey.x += monkey.vx;
+
 
     if (monkey.x < 0) monkey.x = W;
     if (monkey.x > W) monkey.x = 0;
